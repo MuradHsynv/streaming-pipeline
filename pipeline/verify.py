@@ -4,6 +4,7 @@ Intentionally imports nothing from validation.py or windowing.py, so a bug there
 """
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import psycopg
@@ -17,6 +18,7 @@ def _is_valid(data) -> bool:
         speed = data["speed_kmh"]
         stamp = pd.Timestamp(data["event_time"])
         return (type(speed) in (int, float) and 0 <= speed <= 150 and stamp.tzinfo is not None
+                and stamp <= datetime.now(timezone.utc) + timedelta(minutes=5)
                 and bool(data["event_id"]) and bool(data["courier_id"]))
     except (KeyError, TypeError, ValueError):
         return False

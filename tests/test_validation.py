@@ -24,3 +24,13 @@ def test_bad_values_are_rejected(field, value):
             "courier_id": "courier-001", "speed_kmh": 1, field: value}
     with pytest.raises(InvalidEvent):
         parse_event(json.dumps(data).encode())
+
+
+@pytest.mark.parametrize("field,value", [("event_time", "2099-01-01T00:00:00+00:00"),
+                                         ("courier_id", "courier-\u0661\u0662\u0663")])
+def test_future_time_and_non_ascii_digits_are_rejected(field, value):
+    """One future timestamp must never be able to move a watermark."""
+    data = {"event_id": str(uuid.uuid4()), "event_time": T0.isoformat(),
+            "courier_id": "courier-001", "speed_kmh": 1, field: value}
+    with pytest.raises(InvalidEvent):
+        parse_event(json.dumps(data).encode())

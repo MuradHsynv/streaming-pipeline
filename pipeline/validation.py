@@ -3,12 +3,14 @@ import json
 import math
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import re
 
-COURIER_ID = re.compile(r"courier-\d{3}")
+COURIER_ID = re.compile(r"courier-\d{3}", re.ASCII)  # ASCII digits only
 MAX_SPEED = 150
+# A timestamp far in the future would push the courier watermark ahead and make real events "late"
+MAX_FUTURE = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,9 @@ def parse_event(raw: bytes) -> Event:
         when = when.astimezone(timezone.utc)
     except (ValueError, TypeError, OverflowError):
         raise InvalidEvent("event_time is not a sensible ISO-8601 timestamp with timezone")
+
+    if when > datetime.now(timezone.utc) + MAX_FUTURE:
+        raise InvalidEvent("event_time is in the future")
 
     courier = data["courier_id"]
     if not isinstance(courier, str) or not COURIER_ID.fullmatch(courier):
