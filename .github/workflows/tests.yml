@@ -4,6 +4,19 @@ on:
 jobs:
   unit:
     runs-on: ubuntu-latest
+    services:
+      postgres:            # throwaway database that exists only during this CI run
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_USER: pipeline
+          POSTGRES_DB: pipeline
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pipeline" --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPASSWORD: unused   # trust authentication ignores it; it only enables the sink tests
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
