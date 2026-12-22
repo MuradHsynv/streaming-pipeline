@@ -48,7 +48,7 @@ def replay(cfg: Settings, path: Path) -> None:
     producer = Producer({"bootstrap.servers": cfg.bootstrap, "enable.idempotence": True})
     started, count = time.monotonic(), 0
     with path.open(encoding="utf-8") as handle:
-        for line in handle:
+        for number, line in enumerate(handle):
             item = json.loads(line)
             if cfg.speed > 0:
                 wait = item["offset"] / cfg.speed - (time.monotonic() - started)
@@ -57,7 +57,9 @@ def replay(cfg: Settings, path: Path) -> None:
             while True:
                 try:
                     producer.produce(cfg.topic, key=item["key"], value=item["value"],
-                                     on_delivery=delivered)
+                                     on_delivery=delivered,
+                                     # identifies this message across reruns (for dead letters)
+                                     headers=[("replay-line", str(number).encode())])
                     break
                 except BufferError:        # local queue full: let it drain
                     producer.poll(0.5)
